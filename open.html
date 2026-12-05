@@ -12,10 +12,17 @@
          text-decoration:none; font-size:16px; font-weight:bold; }
   .open { background:#1565C0; }
   .play { background:#2E7D32; }
+  .install { max-width:340px; margin:28px auto 0; padding:20px 16px 8px; border-top:1px solid #333; }
+  .icon { width:72px; height:72px; border-radius:18px; display:block; margin:0 auto 6px; }
+  .appname { color:#fff; font-size:15px; font-weight:bold; }
+  .note { color:#888; font-size:13px; line-height:1.7; margin:12px 0; }
 </style>
 <script>
 // 2026/11（v56）：有裝 APP → 開 APP；沒裝 → 帶去 Google Play，網址附上分享內容（referrer），
 // 裝好第一次打開 APP 會自動問。整組座標（type=group）資料太長，改走 import.html（會先複製到剪貼簿）
+function esc(s) {
+  return s.replace(/[&<>"']/g, function (c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; });
+}
 window.onload = function () {
   var PKG = 'com.gps851.faker';
   var q = location.search.replace(/^\?/, '').split('&').filter(function (p) {
@@ -37,17 +44,20 @@ window.onload = function () {
   document.getElementById('btnPlay').href = playUrl;
   var name = '';
   try { name = decodeURIComponent(((q.match(/(?:^|&)name=([^&]*)/) || [])[1] || '').replace(/\+/g, ' ')); } catch (e) {}
+  // 2026/12/06（使用者要求）：拿掉「朋友」字樣，說明分段換行比較好讀
   var desc = document.getElementById('desc');
+  var title = name ? '「' + name + '」' : '';
   if (type === 'route') {
-    desc.textContent = '這是朋友用「851 GPS Faker」規劃好的路線' + (name ? '「' + name + '」' : '') +
-      '。用 851 GPS Faker 開啟後，路線會直接套用到 App 的「路線模擬」，打開模擬就會照著這些路徑點自動行走。';
+    desc.innerHTML = '這是用「851 GPS Faker」規劃好的路線' + esc(title) + '。<br><br>' +
+      '用 851 GPS Faker 開啟後，<br>路線會直接套用到 App 的「路線模擬」，<br>' +
+      '打開模擬就會照著這些路徑點自動行走。';
   } else {
-    desc.textContent = '這是朋友用「851 GPS Faker」分享的位置' + (name ? '「' + name + '」' : '') +
-      '。用 851 GPS Faker 開啟後，會直接把這個座標帶進 App 的定位模擬。';
+    desc.innerHTML = '這是用「851 GPS Faker」分享的位置' + esc(title) + '。<br><br>' +
+      '用 851 GPS Faker 開啟後，<br>會直接把這個座標帶進 App 的「定位模擬」。';
   }
   if (location.hash === '#noapp') {
     document.getElementById('status').textContent = '你的手機好像還沒有安裝 851 GPS Faker。';
-    document.getElementById('btnPlay').textContent = '到 Google Play 免費下載 851 GPS Faker';
+    document.getElementById('btnPlay').textContent = '到 Google Play 免費下載';
     return;
   }
   setTimeout(function () { location.href = document.getElementById('btnOpen').href; }, 300);
@@ -56,10 +66,16 @@ window.onload = function () {
 </head>
 <body>
 <h1>851 GPS Faker</h1>
-<p id="status">收到朋友分享的位置或路線！正在開啟 App⋯⋯</p>
+<p id="status">收到分享的位置或路線！<br>正在開啟 App⋯⋯</p>
 <p id="desc" style="color:#ddd;"></p>
 <a id="btnOpen" class="btn open" href="#">點此開啟 App</a>
-<a id="btnPlay" class="btn play" href="#">還沒安裝？到 Google Play 安裝</a>
-<p style="color:#666;font-size:12px;">安裝完成後按「開啟」，App 會自動帶入朋友分享的內容。</p>
+<!-- 2026/12/06（使用者要求）：下載引導附上 APP 圖示，並說明第一次使用可到「設定」看影片教學 -->
+<div class="install">
+  <img src="app_icon.png" alt="851 GPS Faker 圖示" class="icon">
+  <div class="appname">851 GPS Faker</div>
+  <a id="btnPlay" class="btn play" href="#">還沒安裝？到 Google Play 免費下載</a>
+  <p class="note">安裝完成後按「開啟」，<br>App 會自動帶入分享的內容。</p>
+  <p class="note">第一次使用？<br>打開 App 後到下方「設定」→「查看操作教學」，<br>有完整的影片教學。</p>
+</div>
 </body>
 </html>
