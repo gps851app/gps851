@@ -4,9 +4,6 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>851 GPS Faker - 開啟分享</title>
-<meta property="og:title" content="851 GPS Faker - 朋友分享的位置／路線">
-<meta property="og:description" content="點開用 851 GPS Faker 開啟">
-<meta name="description" content="點開用 851 GPS Faker 開啟">
 <style>
   body { background:#111; color:#fff; font-family:sans-serif; text-align:center; padding:40px 20px; }
   h1 { color:#42A5F5; font-size:24px; }
@@ -29,35 +26,38 @@ window.onload = function () {
     var d = (q.match(/(?:^|&)data=([^&]*)/) || [])[1];
     if (d) { location.replace('import.html#d=' + d); return; }
   }
-  // 2026/11/11（v68）：點很多的路線，資料存在 Firebase，連結只帶代號 s=，先讀回來換成 data=（舊版 APP 也能開）
-  var sid = (q.match(/(?:^|&)s=([A-Za-z0-9]{6,40})(?:&|$)/) || [])[1];
-  if (type === 'route' && sid && !window.__sDone) {
-    fetch('https://firestore.googleapis.com/v1/projects/gps851-feast/databases/(default)/documents/shares/' + sid +
-          '?key=AIzaSyBZmPN9rjQbFmJW8bz2S5KdVMMuqikn-jg')
-      .then(function (r) { if (!r.ok) throw 0; return r.json(); })
-      .then(function (j) {
-        q = q.replace('s=' + sid, 'data=' + encodeURIComponent(j.fields.d.stringValue));
-        go();
-      })
-      .catch(function () { go(); });
-    return;
-  }
-  go();
-  function go() {
   var playUrl = 'https://play.google.com/store/apps/details?id=' + PKG +
       (q.length < 1500 ? '&referrer=' + encodeURIComponent('dl=' + encodeURIComponent(q)) : '');
+  // 2026/12（v76，使用者要求）：沒裝 APP 時不要直接跳到 Google Play，先回到這一頁（#noapp）
+  // 說明這是用 851 GPS Faker 做的分享、裝了可以做什麼，再讓對方自己按下載
+  var selfUrl = location.href.split('#')[0] + '#noapp';
   var intentUrl = 'intent://open?' + q + '#Intent;scheme=gps851;package=' + PKG +
-      ';S.browser_fallback_url=' + encodeURIComponent(playUrl) + ';end';
+      ';S.browser_fallback_url=' + encodeURIComponent(selfUrl) + ';end';
   document.getElementById('btnOpen').href = /Android/i.test(navigator.userAgent) ? intentUrl : 'gps851://open?' + q;
   document.getElementById('btnPlay').href = playUrl;
-  setTimeout(function () { location.href = document.getElementById('btnOpen').href; }, 300);
+  var name = '';
+  try { name = decodeURIComponent(((q.match(/(?:^|&)name=([^&]*)/) || [])[1] || '').replace(/\+/g, ' ')); } catch (e) {}
+  var desc = document.getElementById('desc');
+  if (type === 'route') {
+    desc.textContent = '這是朋友用「851 GPS Faker」規劃好的路線' + (name ? '「' + name + '」' : '') +
+      '。用 851 GPS Faker 開啟後，路線會直接套用到 App 的「路線模擬」，打開模擬就會照著這些路徑點自動行走。';
+  } else {
+    desc.textContent = '這是朋友用「851 GPS Faker」分享的位置' + (name ? '「' + name + '」' : '') +
+      '。用 851 GPS Faker 開啟後，會直接把這個座標帶進 App 的定位模擬。';
   }
+  if (location.hash === '#noapp') {
+    document.getElementById('status').textContent = '你的手機好像還沒有安裝 851 GPS Faker。';
+    document.getElementById('btnPlay').textContent = '到 Google Play 免費下載 851 GPS Faker';
+    return;
+  }
+  setTimeout(function () { location.href = document.getElementById('btnOpen').href; }, 300);
 };
 </script>
 </head>
 <body>
 <h1>851 GPS Faker</h1>
-<p>收到朋友分享的位置或路線！正在開啟 App⋯⋯</p>
+<p id="status">收到朋友分享的位置或路線！正在開啟 App⋯⋯</p>
+<p id="desc" style="color:#ddd;"></p>
 <a id="btnOpen" class="btn open" href="#">點此開啟 App</a>
 <a id="btnPlay" class="btn play" href="#">還沒安裝？到 Google Play 安裝</a>
 <p style="color:#666;font-size:12px;">安裝完成後按「開啟」，App 會自動帶入朋友分享的內容。</p>
